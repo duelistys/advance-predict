@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>蹴鞠大擂台 · 晋级预测</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+  background:linear-gradient(160deg,#0d1b3e 0%,#0a3d2e 50%,#0d1b3e 100%);
+  min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px;}
+
+/* ===== 主容器 ===== */
+.main-wrap{width:700px;background:linear-gradient(180deg,#0e2a5e,#071930);
+  border-radius:16px;border:2px solid #2a4a8a;
+  box-shadow:0 0 40px rgba(0,150,255,.25),inset 0 0 60px rgba(0,0,0,.4);overflow:hidden;}
+
+/* 草坪装饰 */
+.grass{height:6px;background:repeating-linear-gradient(90deg,#1a5e2a 0,#1a5e2a 14px,#156324 14px,#156324 28px);opacity:.6;}
+
+/* 标题行 */
+.title-bar{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.1);}
+.score-area{display:flex;align-items:center;gap:8px;}
+.score-label{color:#c0d8ff;font-size:14px;letter-spacing:1px;}
+.score-val{color:#ffd54f;font-size:17px;font-weight:bold;min-width:40px;}
+.plus-btn{width:24px;height:24px;border-radius:50%;border:none;
+  background:linear-gradient(135deg,#ff9800,#f44336);color:#fff;font-size:16px;font-weight:bold;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(255,100,0,.5);transition:transform .15s;}
+.plus-btn:hover{transform:scale(1.15);}
+.reward-btn{background:linear-gradient(135deg,#1a3a6e,#0d2550);border:1px solid #4a7ce0;
+  border-radius:8px;color:#c8dcff;font-size:13px;padding:6px 16px;cursor:pointer;
+  transition:all .15s;font-family:inherit;}
+.reward-btn:hover{background:linear-gradient(135deg,#2a50a0,#1a3a70);border-color:#7aaeff;color:#fff;}
+
+/* ===== 页签 ===== */
+.tabs{display:flex;gap:6px;padding:12px 16px 0;border-bottom:1px solid rgba(60,120,200,.3);}
+.tab{padding:8px 18px;border-radius:8px 8px 0 0;border:1px solid rgba(80,140,220,.3);
+  border-bottom:none;background:rgba(255,255,255,.04);color:#7a9abf;font-size:13px;
+  cursor:pointer;transition:all .2s;font-family:inherit;position:relative;bottom:-1px;}
+.tab:hover{background:rgba(80,140,220,.15);color:#b0d0f0;}
+.tab.active{background:linear-gradient(180deg,#1e4faa,#0f2d6e);border-color:#4a80e0;
+  color:#e8f2ff;font-weight:bold;box-shadow:0 -2px 10px rgba(40,100,200,.3);}
+
+/* ===== 玩法说明 ===== */
+.desc-bar{margin:14px 16px 0;padding:10px 16px;
+  background:rgba(255,200,50,.08);border:1px solid rgba(255,200,50,.2);
+  border-radius:8px;color:#d4c080;font-size:13px;line-height:1.7;}
+.desc-bar .deadline{color:#ff9e6e;font-weight:bold;}
+
+/* ===== 球队选择区 ===== */
+.teams-section{padding:14px 16px 8px;}
+.teams-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;}
+
+.team-card{border:2px solid rgba(60,120,200,.3);border-radius:10px;
+  padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  cursor:pointer;transition:all .2s;background:rgba(10,30,70,.6);
+  user-select:none;position:relative;}
+.team-card:hover{border-color:rgba(100,180,255,.6);background:rgba(20,50,110,.7);}
+.team-card.selected{border-color:#38ef7d;background:rgba(20,80,40,.5);
+  box-shadow:0 0 12px rgba(56,239,125,.3);}
+.team-card.selected::after{content:'✓';position:absolute;top:4px;right:6px;
+  color:#38ef7d;font-size:11px;font-weight:bold;}
+
+/* 国旗徽章 */
+.flag-badge{width:52px;height:36px;border-radius:4px;display:flex;align-items:center;
+  justify-content:center;font-size:13px;font-weight:900;letter-spacing:.5px;
+  border:1.5px solid rgba(255,255,255,.2);box-shadow:0 2px 6px rgba(0,0,0,.5);}
+.team-name{color:#c8e0ff;font-size:12px;font-weight:bold;letter-spacing:1px;}
+.support-rate{color:#a0bce0;font-size:12px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:2px 8px;
+  min-width:44px;text-align:center;}
+.team-card.selected .support-rate{color:#7eff7e;border-color:rgba(56,239,125,.3);}
+
+/* ===== 底部区域 ===== */
+.bottom-bar{padding:12px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
+  border-top:1px solid rgba(60,120,200,.25);}
+.selected-count{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+  border-radius:6px;padding:6px 24px;color:#b0d0f0;font-size:13px;letter-spacing:1px;}
+.selected-count b{color:#ffd54f;}
+.predict-btn{background:linear-gradient(135deg,#ff6b35,#f44336);border:none;border-radius:10px;
+  color:#fff;font-size:15px;font-weight:bold;padding:11px 40px;cursor:pointer;
+  letter-spacing:2px;font-family:inherit;box-shadow:0 4px 16px rgba(255,80,0,.4);
+  transition:all .2s;width:100%;max-width:280px;}
+.predict-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 24px rgba(255,80,0,.6);}
+.predict-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+/* ===== 弹窗 ===== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);
+  z-index:100;display:none;justify-content:center;align-items:center;}
+.overlay.show{display:flex;}
+.modal{background:linear-gradient(160deg,#0e2a5e,#071a40);border:2px solid #3a6abf;
+  border-radius:14px;padding:28px 32px;max-width:420px;width:90%;
+  box-shadow:0 0 60px rgba(40,100,220,.4);position:relative;
+  animation:popIn .25s ease;}
+@keyframes popIn{from{transform:scale(.88) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.modal-title{color:#ffd54f;font-size:16px;font-weight:bold;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;
+  color:#88a8cc;font-size:22px;cursor:pointer;line-height:1;}
+.modal-close:hover{color:#fff;}
+.modal-body{color:#b8d0f0;font-size:13px;line-height:2;}
+.modal-body li{list-style:none;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+.modal-body li:last-child{border:none;}
+.modal-body b{color:#ffd54f;}
+
+/* 预测成功弹窗 */
+.success-modal .modal-title{color:#38ef7d;}
+.success-info{text-align:center;padding:10px 0;}
+.success-icon{font-size:48px;margin-bottom:12px;}
+.success-msg{color:#b8d0f0;font-size:14px;line-height:1.8;}
+.success-msg b{color:#ffd54f;}
+.success-close-btn{display:block;width:100%;margin-top:18px;padding:10px;border-radius:8px;
+  border:none;background:linear-gradient(135deg,#38ef7d,#11998e);
+  color:#fff;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit;}
+
+/* ===== 各 tab 内容切换 ===== */
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* 空状态 */
+.empty-tip{text-align:center;color:#4a6a8a;padding:40px;font-size:14px;}
+</style>
+</head>
+<body>
+
+<div class="main-wrap">
+  <div class="grass"></div>
+
+  <!-- ① 标题行：积分 + 奖励说明 -->
+  <div class="title-bar">
+    <div class="score-area">
+      <span class="score-label">蹴鞠积分：</span>
+      <span class="score-val" id="scoreVal">3000</span>
+      <button class="plus-btn" onclick="openModal('scoreModal')" title="获取积分说明">＋</button>
+    </div>
+    <!-- ⑦ 奖励说明按钮 -->
+    <button class="reward-btn" onclick="openModal('rewardModal')">奖励说明</button>
+  </div>
+
+  <!-- ② 页签 -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(this,'tab16')">16强预测</button>
+    <button class="tab" onclick="switchTab(this,'tab8')">8强预测</button>
+    <button class="tab" onclick="switchTab(this,'tab4')">4强预测</button>
+    <button class="tab" onclick="switchTab(this,'tabChamp')">冠军预测</button>
+  </div>
+
+  <!-- ===== 16强预测 ===== -->
+  <div class="tab-content active" id="tab16">
+    <!-- ③ 玩法说明 -->
+    <div class="desc-bar">
+      从以下球队中选择 <b>16</b> 个你认为可能晋级的球队
+      （截止日期：<span class="deadline">2025年6月29日 00:00</span>）
+    </div>
+    <!-- ④ 球队选择区 -->
+    <div class="teams-section">
+      <div class="teams-grid" id="grid16"></div>
+    </div>
+    <!-- ⑤⑥ 底部 -->
+    <div class="bottom-bar">
+      <div class="selected-count">已选择：<b id="count16">0</b> / 16</div>
+      <button class="predict-btn" id="btn16" disabled onclick="submitPredict('16强',16,3000,'btn16','count16')">
+        预测：消耗 3000 蹴鞠积分
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 8强预测 ===== -->
+  <div class="tab-content" id="tab8">
+    <div class="desc-bar">
+      从以下球队中选择 <b>8</b> 个你认为可能晋级的球队
+      （截止日期：<span class="deadline">2025年7月3日 00:00</span>）
+    </div>
+    <div class="teams-section">
+      <div class="teams-grid" id="grid8" style="grid-template-columns:repeat(4,1fr)"></div>
+    </div>
+    <div class="bottom-bar">
+      <div class="selected-count">已选择：<b id="count8">0</b> / 8</div>
+      <button class="predict-btn" id="btn8" disabled onclick="submitPredict('8强',8,2000,'btn8','count8')">
+        预测：消耗 2000 蹴鞠积分
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 4强预测 ===== -->
+  <div class="tab-content" id="tab4">
+    <div class="desc-bar">
+      从以下球队中选择 <b>4</b> 个你认为可能晋级的球队
+      （截止日期：<span class="deadline">2025年7月8日 00:00</span>）
+    </div>
+    <div class="teams-section">
+      <div class="teams-grid" id="grid4" style="grid-template-columns:repeat(4,1fr)"></div>
+    </div>
+    <div class="bottom-bar">
+      <div class="selected-count">已选择：<b id="count4">0</b> / 4</div>
+      <button class="predict-btn" id="btn4" disabled onclick="submitPredict('4强',4,1500,'btn4','count4')">
+        预测：消耗 1500 蹴鞠积分
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 冠军预测 ===== -->
+  <div class="tab-content" id="tabChamp">
+    <div class="desc-bar">
+      从以下球队中选择 <b>1</b> 个你认为会夺冠的球队
+      （截止日期：<span class="deadline">2025年7月14日 00:00</span>）
+    </div>
+    <div class="teams-section">
+      <div class="teams-grid" id="gridChamp" style="grid-template-columns:repeat(4,1fr)"></div>
+    </div>
+    <div class="bottom-bar">
+      <div class="selected-count">已选择：<b id="countChamp">0</b> / 1</div>
+      <button class="predict-btn" id="btnChamp" disabled onclick="submitPredict('冠军',1,1000,'btnChamp','countChamp')">
+        预测：消耗 1000 蹴鞠积分
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 积分说明弹窗 ===== -->
+<div class="overlay" id="scoreModal">
+  <div class="modal">
+    <div class="modal-title">⚽ 获取蹴鞠积分说明</div>
+    <button class="modal-close" onclick="closeModal('scoreModal')">×</button>
+    <ul class="modal-body">
+      <li>1、日常活跃获取，每日活跃度达到 <b>60</b> 时获得 <b>40</b> 蹴鞠积分</li>
+      <li>每日活跃度达到 <b>100</b> 时可额外获得 <b>60</b> 蹴鞠积分（合计 <b>100</b> 分）</li>
+      <li>2、完成蹴鞠使者的筹备庆典任务，每日可以获得 <b>100</b> 蹴鞠积分</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== 奖励说明弹窗 ===== -->
+<div class="overlay" id="rewardModal">
+  <div class="modal">
+    <div class="modal-title">🏆 奖励说明</div>
+    <button class="modal-close" onclick="closeModal('rewardModal')">×</button>
+    <ul class="modal-body">
+      <li>· 预测 <b>16强</b>：每猜中1支球队获得 <b>500</b> 蹴鞠积分</li>
+      <li>· 预测 <b>8强</b>：每猜中1支球队获得 <b>800</b> 蹴鞠积分</li>
+      <li>· 预测 <b>4强</b>：每猜中1支球队获得 <b>1200</b> 蹴鞠积分</li>
+      <li>· 预测 <b>冠军</b>：猜中获得 <b>5000</b> 蹴鞠积分</li>
+      <li>· 同一轮次仅可预测一次，提交后不可修改</li>
+      <li>· 奖励在赛事结果公布后 <b>48小时</b> 内自动发放</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== 预测成功弹窗 ===== -->
+<div class="overlay" id="successModal">
+  <div class="modal success-modal">
+    <div class="modal-title">✅ 预测提交成功</div>
+    <div class="success-info">
+      <div class="success-icon">⚽</div>
+      <div class="success-msg" id="successMsg"></div>
+    </div>
+    <button class="success-close-btn" onclick="closeModal('successModal')">知道了</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   球队数据
+============================================================ */
+const flagStyles = {
+  "瑞典":    {bg:"linear-gradient(135deg,#006AA7,#FECC02)",color:"#fff",text:"SE"},
+  "韩国":    {bg:"linear-gradient(135deg,#C60C30,#003478)",color:"#fff",text:"KR"},
+  "巴西":    {bg:"linear-gradient(135deg,#009C3B,#FEDF00)",color:"#003087",text:"BR"},
+  "阿根廷":  {bg:"linear-gradient(135deg,#74ACDF,#fff)",   color:"#2C68A4",text:"AR"},
+  "德国":    {bg:"linear-gradient(180deg,#000 33%,#D00 33%,#D00 66%,#FFCE00 66%)",color:"#fff",text:"DE"},
+  "法国":    {bg:"linear-gradient(90deg,#002395 33%,#fff 33%,#fff 66%,#ED2939 66%)",color:"#002395",text:"FR"},
+  "英格兰":  {bg:"linear-gradient(135deg,#C8102E,#fff)",   color:"#C8102E",text:"EN"},
+  "日本":    {bg:"linear-gradient(135deg,#fff,#BC002D)",   color:"#BC002D",text:"JP"},
+  "西班牙":  {bg:"linear-gradient(180deg,#c60b1e 25%,#ffc400 25%,#ffc400 75%,#c60b1e 75%)",color:"#fff",text:"ES"},
+  "葡萄牙":  {bg:"linear-gradient(90deg,#006600 40%,#FF0000 40%)",color:"#ffd700",text:"PT"},
+  "荷兰":    {bg:"linear-gradient(180deg,#AE1C28 33%,#fff 33%,#fff 66%,#21468B 66%)",color:"#fff",text:"NL"},
+  "比利时":  {bg:"linear-gradient(90deg,#000 33%,#FDDA24 33%,#FDDA24 66%,#EF3340 66%)",color:"#FDDA24",text:"BE"},
+  "摩洛哥":  {bg:"linear-gradient(135deg,#C1272D,#006233)",color:"#fff",text:"MA"},
+  "塞内加尔":{bg:"linear-gradient(90deg,#00853F 33%,#FDEF42 33%,#FDEF42 66%,#E31B23 66%)",color:"#00853F",text:"SN"},
+  "澳大利亚":{bg:"linear-gradient(135deg,#00008B,#FF0000)",color:"#FFD700",text:"AU"},
+  "美国":    {bg:"linear-gradient(135deg,#B22234,#3C3B6E)",color:"#fff",text:"US"},
+  "墨西哥":  {bg:"linear-gradient(90deg,#006847 33%,#fff 33%,#fff 66%,#CE1126 66%)",color:"#006847",text:"MX"},
+  "加拿大":  {bg:"linear-gradient(90deg,#FF0000 25%,#fff 25%,#fff 75%,#FF0000 75%)",color:"#FF0000",text:"CA"},
+  "克罗地亚":{bg:"linear-gradient(135deg,#FF0000,#0093DD)",color:"#fff",text:"HR"},
+  "乌拉圭":  {bg:"linear-gradient(135deg,#5EB6E4,#fff)",   color:"#002D62",text:"UY"},
+  "厄瓜多尔":{bg:"linear-gradient(180deg,#FFD100 33%,#034EA2 33%,#034EA2 66%,#EF3340 66%)",color:"#FFD100",text:"EC"},
+  "喀麦隆":  {bg:"linear-gradient(90deg,#007A5E 33%,#CE1126 33%,#CE1126 66%,#FCD116 66%)",color:"#fff",text:"CM"},
+  "加纳":    {bg:"linear-gradient(180deg,#006B3F 33%,#FCD116 33%,#FCD116 66%,#EF3340 66%)",color:"#fff",text:"GH"},
+  "突尼斯":  {bg:"linear-gradient(135deg,#E70013,#fff)",   color:"#E70013",text:"TN"},
+};
+
+function mkFlag(name){
+  const s=flagStyles[name]||{bg:"linear-gradient(135deg,#334,#556)",color:"#fff",text:name.slice(0,2).toUpperCase()};
+  return `<div class="flag-badge" style="background:${s.bg};color:${s.color}">${s.text}</div>`;
+}
+
+/* 各轮次球队 */
+const teamsData = {
+  "16": ["巴西","法国","阿根廷","英格兰","西班牙","葡萄牙","德国","荷兰",
+         "比利时","摩洛哥","日本","韩国","美国","澳大利亚","克罗地亚","瑞典",
+         "塞内加尔","墨西哥","加拿大","乌拉圭","厄瓜多尔","喀麦隆","加纳","突尼斯"],
+  "8":  ["巴西","法国","阿根廷","英格兰","西班牙","葡萄牙","德国","荷兰",
+         "比利时","摩洛哥","日本","韩国","美国","克罗地亚","瑞典","乌拉圭"],
+  "4":  ["巴西","法国","阿根廷","英格兰","西班牙","葡萄牙","德国","荷兰"],
+  "champ":["巴西","法国","阿根廷","英格兰","西班牙","葡萄牙","德国","荷兰"],
+};
+
+/* 各轮次需选数量 */
+const needCount = {"16":16,"8":8,"4":4,"champ":1};
+
+/* 记录每个轮次已选 */
+const selectedSets = {"16":new Set(),"8":new Set(),"4":new Set(),"champ":new Set()};
+
+/* 支持率模拟 */
+function randRate(){ return (Math.random()*18+1).toFixed(1)+"%"; }
+
+/* ============================================================
+   构建球队网格
+============================================================ */
+function buildGrid(roundKey, gridId, countId, btnId){
+  const grid = document.getElementById(gridId);
+  const teams = teamsData[roundKey];
+  const need = needCount[roundKey];
+  const rateMap = {};
+  teams.forEach(t=>{ rateMap[t]=randRate(); });
+
+  grid.innerHTML = teams.map(name=>`
+    <div class="team-card" data-name="${name}" data-round="${roundKey}"
+         onclick="toggleTeam(this,'${roundKey}','${countId}','${btnId}',${need})">
+      ${mkFlag(name)}
+      <div class="team-name">${name}</div>
+      <div class="support-rate" id="rate_${roundKey}_${name.replace(/[^a-z0-9]/gi,'_')}">${rateMap[name]}</div>
+    </div>`).join('');
+}
+
+buildGrid("16",   "grid16",    "count16",    "btn16");
+buildGrid("8",    "grid8",     "count8",     "btn8");
+buildGrid("4",    "grid4",     "count4",     "btn4");
+buildGrid("champ","gridChamp", "countChamp", "btnChamp");
+
+/* 更新支持率（模拟：每次点击后其他球队轻微变化） */
+function refreshRates(roundKey){
+  const teams = teamsData[roundKey];
+  teams.forEach(name=>{
+    const el = document.getElementById(`rate_${roundKey}_${name.replace(/[^a-z0-9]/gi,'_')}`);
+    if(el){ el.textContent = randRate(); }
+  });
+}
+
+/* ============================================================
+   选中 / 取消
+============================================================ */
+function toggleTeam(card, roundKey, countId, btnId, need){
+  const name = card.dataset.name;
+  const sel  = selectedSets[roundKey];
+
+  if(card.classList.contains('selected')){
+    card.classList.remove('selected');
+    sel.delete(name);
+  } else {
+    if(sel.size >= need){
+      // 超出上限时，取消最早选的一个
+      const first = [...sel][0];
+      sel.delete(first);
+      const old = document.querySelector(
+        `.team-card[data-name="${first}"][data-round="${roundKey}"]`);
+      if(old) old.classList.remove('selected');
+    }
+    card.classList.add('selected');
+    sel.add(name);
+  }
+
+  // 更新计数和按钮
+  const cnt = sel.size;
+  document.getElementById(countId).textContent = cnt;
+  const btn = document.getElementById(btnId);
+  btn.disabled = (cnt !== need);
+
+  // 模拟支持率变化
+  refreshRates(roundKey);
+}
+
+/* ============================================================
+   提交预测
+============================================================ */
+function submitPredict(label, need, cost, btnId, countId){
+  const score = parseInt(document.getElementById('scoreVal').textContent);
+  if(score < cost){
+    alert(`积分不足！需要 ${cost} 蹴鞠积分，当前剩余 ${score}`);
+    return;
+  }
+  // 扣积分
+  document.getElementById('scoreVal').textContent = score - cost;
+  // 禁用按钮防止重复提交
+  document.getElementById(btnId).disabled = true;
+  document.getElementById(btnId).textContent = '✅ 已提交';
+  // 显示成功弹窗
+  const roundKey = btnId.replace('btn','');
+  const picked = [...selectedSets[roundKey === 'Champ' ? 'champ' : roundKey.toLowerCase()]];
+  document.getElementById('successMsg').innerHTML =
+    `您已成功提交 <b>${label}</b> 预测！<br>
+     消耗积分：<b>${cost}</b><br>
+     选择球队：<b>${picked.join('、')}</b><br><br>
+     赛事结果公布后将自动结算奖励 🎉`;
+  openModal('successModal');
+}
+
+/* ============================================================
+   页签切换
+============================================================ */
+function switchTab(btn, targetId){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(targetId).classList.add('active');
+}
+
+/* ============================================================
+   弹窗
+============================================================ */
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+// 点击遮罩关闭
+document.querySelectorAll('.overlay').forEach(el=>{
+  el.addEventListener('click', e=>{ if(e.target===el) el.classList.remove('show'); });
+});
+</script>
+</body>
+</html>
